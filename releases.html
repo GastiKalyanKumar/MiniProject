@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Command Center - Releases</title>
+  <meta name="description" content="Plan version releases, map features to milestones, and document deployment cycles and blocker issues.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="loading-overlay" id="loader-overlay">
+    <div class="text-center">
+      <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+      <p class="text-light fw-semibold">Loading Releases Roadmap...</p>
+    </div>
+  </div>
+  <div id="app-container">
+    <div id="sidebar-container"></div>
+    <main class="main-content">
+      <div id="header-container"></div>
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h2 class="h5 text-muted mb-0">Track deployment schedules, planned feature increments, and unresolved blockers.</h2>
+        </div>
+        <button class="btn btn-primary-custom" data-bs-toggle="modal" data-bs-target="#newReleaseModal">
+          <i class="fas fa-calendar-plus me-2"></i> Schedule Release
+        </button>
+      </div>
+      <div id="releases-table-container">
+        <div class="card-glass">
+          <div class="table-responsive">
+            <table class="table table-dark-custom align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Version</th>
+                  <th>Release Date</th>
+                  <th>Features Included</th>
+                  <th>Open Blockers</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="releases-list-tbody">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div id="releases-empty-state" class="card-glass text-center py-5 d-none">
+        <div class="empty-state">
+          <div class="empty-state-icon">
+            <i class="fas fa-code-branch text-muted"></i>
+          </div>
+          <h2 class="fw-bold mt-2">No Releases Planned</h2>
+          <p class="text-muted max-width-500 mx-auto">
+            No release cycles are scheduled yet. Click "Schedule Release" to plan product milestones and map major releases.
+          </p>
+          <button class="btn btn-primary-custom px-4 py-2 mt-3" data-bs-toggle="modal" data-bs-target="#newReleaseModal">
+            <i class="fas fa-calendar-plus me-2"></i> Schedule First Release
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="modal fade" id="newReleaseModal" tabindex="-1" aria-labelledby="newReleaseModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content modal-content-dark">
+        <div class="modal-header modal-header-dark">
+          <h5 class="modal-title fw-bold" id="newReleaseModalLabel"><i class="fas fa-calendar-plus text-primary me-2"></i> Schedule Product Release</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="new-release-form" onsubmit="handleReleaseSubmit(event)" novalidate>
+          <div class="modal-body">
+            <div id="release-validation-alert" class="alert alert-danger d-none py-2" role="alert"></div>
+            <div class="mb-3">
+              <label for="relVersion" class="form-label small text-muted fw-semibold">Version Number</label>
+              <input type="text" class="form-control form-control-dark" id="relVersion" placeholder="e.g. 1.2 or 2.0-beta" required>
+            </div>
+            <div class="mb-3">
+              <label for="relDate" class="form-label small text-muted fw-semibold">Target Release Date</label>
+              <input type="date" class="form-control form-control-dark" id="relDate" required>
+            </div>
+            <div class="mb-3">
+              <label for="relFeatures" class="form-label small text-muted fw-semibold">Features Included</label>
+              <textarea class="form-control form-control-dark" id="relFeatures" rows="3" placeholder="Enter comma-separated features (e.g. User Profile, SSO Login, Chart Widgets)" required></textarea>
+            </div>
+          </div>
+          <div class="modal-footer modal-footer-dark">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary-custom btn-sm px-4">Schedule Release</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      renderSidebarAndHeader("releases");
+      triggerSkeletonLoader(loadReleasesTable);
+    });
+    function loadReleasesTable() {
+      const releases = DB.get("releases");
+      const issues = DB.get("issues");
+      const listTbody = document.getElementById("releases-list-tbody");
+      const emptyState = document.getElementById("releases-empty-state");
+      const tableContainer = document.getElementById("releases-table-container");
+      if (releases.length === 0) {
+        tableContainer.classList.add("d-none");
+        emptyState.classList.remove("d-none");
+        return;
+      }
+      tableContainer.classList.remove("d-none");
+      emptyState.classList.add("d-none");
+      
+      const totalBlockers = issues.filter(i => (i.severity === "Critical" || i.severity === "High") && i.status !== "Closed").length;
+      listTbody.innerHTML = releases.map(r => {
+        const featuresBadges = r.features.split(",")
+          .map(f => `<span class="badge bg-tertiary border border-secondary text-light me-1 my-1">${f.trim()}</span>`)
+          .join("");
+        return `
+          <tr>
+            <td class="fw-bold text-light">v${r.version}</td>
+            <td><i class="far fa-calendar-alt me-1 text-muted"></i> ${r.releaseDate}</td>
+            <td><div class="d-flex flex-wrap">${featuresBadges}</div></td>
+            <td>
+              <span class="badge ${totalBlockers > 0 ? 'bg-danger text-light' : 'bg-success text-light'}">
+                ${totalBlockers} Open Blockers
+              </span>
+            </td>
+            <td class="text-end">
+              <button class="btn btn-sm btn-outline-danger" onclick="deleteRelease('${r.id}')" aria-label="Delete Release">
+                <i class="fas fa-trash-alt"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+    function handleReleaseSubmit(event) {
+      event.preventDefault();
+      const validationAlert = document.getElementById("release-validation-alert");
+      validationAlert.classList.add("d-none");
+      const version = document.getElementById("relVersion").value.trim();
+      const releaseDate = document.getElementById("relDate").value;
+      const features = document.getElementById("relFeatures").value.trim();
+      if (!version || !releaseDate || !features) {
+        validationAlert.innerText = "Please fill out all required fields.";
+        validationAlert.classList.remove("d-none");
+        return;
+      }
+      
+      DB.addRelease({
+        version,
+        releaseDate,
+        features
+      });
+      
+      document.getElementById("new-release-form").reset();
+      const modalEl = document.getElementById("newReleaseModal");
+      const modal = bootstrap.Modal.getInstance(modalEl);
+      modal.hide();
+      
+      triggerSkeletonLoader(loadReleasesTable);
+    }
+    function deleteRelease(id) {
+      if (confirm("Are you sure you want to cancel/delete this release plan?")) {
+        DB.deleteRelease(id);
+        triggerSkeletonLoader(loadReleasesTable);
+      }
+    }
+  </script>
+</body>
+</html>

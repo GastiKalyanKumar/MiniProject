@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Command Center - Issues</title>
+  <meta name="description" content="Log critical system bugs, security vulnerabilities, or interface regressions. Assign severity levels and resolve blockers.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="loading-overlay" id="loader-overlay">
+    <div class="text-center">
+      <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+      <p class="text-light fw-semibold">Loading Issues Register...</p>
+    </div>
+  </div>
+  <div id="app-container">
+    <div id="sidebar-container"></div>
+    <main class="main-content">
+      <div id="header-container"></div>
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h2 class="h5 text-muted mb-0">Record blockers, manage critical bugs, and assign resources for rapid resolution.</h2>
+        </div>
+        <button class="btn btn-primary-custom" onclick="openAddIssueModal()">
+          <i class="fas fa-bug me-2"></i> Report Issue
+        </button>
+      </div>
+      <div id="issues-list-container">
+        <div class="row g-4" id="issues-card-grid">
+        </div>
+      </div>
+      <div id="issues-empty-state" class="card-glass text-center py-5 d-none">
+        <div class="empty-state">
+          <div class="empty-state-icon">
+            <i class="fas fa-exclamation-triangle text-muted"></i>
+          </div>
+          <h2 class="fw-bold mt-2">Zero Issues Logged</h2>
+          <p class="text-muted max-width-500 mx-auto">
+            Excellent! Your project is currently free of bugs and blockers. Click "Report Issue" to document any future defects.
+          </p>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="modal fade" id="issueModal" tabindex="-1" aria-labelledby="issueModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content modal-content-dark">
+        <div class="modal-header modal-header-dark">
+          <h5 class="modal-title fw-bold" id="issueModalLabel">Report Bug / Blocker</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="issue-form" onsubmit="handleIssueSubmit(event)" novalidate>
+          <input type="hidden" id="issueId">
+          <div class="modal-body">
+            <div id="issue-validation-alert" class="alert alert-danger d-none py-2" role="alert"></div>
+            <div class="mb-3">
+              <label for="issueTitle" class="form-label small text-muted fw-semibold">Issue Title</label>
+              <input type="text" class="form-control form-control-dark" id="issueTitle" placeholder="e.g. Memory leak on dashboard tab toggle" required>
+            </div>
+            <div class="mb-3">
+              <label for="issueProject" class="form-label small text-muted fw-semibold">Associated Project</label>
+              <select class="form-control form-control-dark" id="issueProject" required>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label for="issueDesc" class="form-label small text-muted fw-semibold">Description</label>
+              <textarea class="form-control form-control-dark" id="issueDesc" rows="3" placeholder="Describe the error, steps to reproduce, or dependencies blocked..." required></textarea>
+            </div>
+            <div class="row g-3 mb-2">
+              <div class="col-md-6">
+                <label for="issueSeverity" class="form-label small text-muted fw-semibold">Severity</label>
+                <select class="form-control form-control-dark" id="issueSeverity" required>
+                  <option value="Low">Low</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="High">High</option>
+                  <option value="Critical">Critical</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label for="issueAssignee" class="form-label small text-muted fw-semibold">Assigned To</label>
+                <select class="form-control form-control-dark" id="issueAssignee" required>
+                  <option value="">Unassigned</option>
+                </select>
+              </div>
+            </div>
+            <div class="mb-2" id="resolution-group">
+              <label for="issueStatus" class="form-label small text-muted fw-semibold">Resolution Status</label>
+              <select class="form-control form-control-dark" id="issueStatus" required>
+                <option value="Open" selected>Open</option>
+                <option value="Investigating">Investigating</option>
+                <option value="Fixed">Fixed</option>
+                <option value="Closed">Closed</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-footer modal-footer-dark">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary-custom btn-sm px-4" id="submit-issue-btn">Log Issue</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      renderSidebarAndHeader("issues");
+      populateSelectors();
+      triggerSkeletonLoader(loadIssuesGrid);
+    });
+    function populateSelectors() {
+      const projects = DB.get("projects");
+      const team = DB.get("team");
+      const issueProj = document.getElementById("issueProject");
+      issueProj.innerHTML = projects.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+      const issueAssignee = document.getElementById("issueAssignee");
+      issueAssignee.innerHTML = '<option value="">Unassigned</option>' + 
+        team.map(t => `<option value="${t.name}">${t.name}</option>`).join("");
+    }
+    function loadIssuesGrid() {
+      const issues = DB.get("issues");
+      const projects = DB.get("projects");
+      const grid = document.getElementById("issues-card-grid");
+      const emptyState = document.getElementById("issues-empty-state");
+      if (issues.length === 0) {
+        grid.innerHTML = "";
+        emptyState.classList.remove("d-none");
+        return;
+      }
+      emptyState.classList.add("d-none");
+      grid.innerHTML = issues.map(i => {
+        const proj = projects.find(p => p.id === i.projectId);
+        const projName = proj ? proj.name : 'Unknown Project';
+        
+        let statusBadgeClass = "bg-secondary";
+        if (i.status === "Open") statusBadgeClass = "bg-danger";
+        else if (i.status === "Investigating") statusBadgeClass = "bg-warning text-dark";
+        else if (i.status === "Fixed") statusBadgeClass = "bg-info text-dark";
+        else if (i.status === "Closed") statusBadgeClass = "bg-success";
+        return `
+          <div class="col-md-6 col-lg-4">
+            <div class="card-glass h-100 d-flex flex-column justify-content-between">
+              <div>
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <span class="badge badge-priority-${i.severity.toLowerCase()}">${i.severity} Severity</span>
+                  <span class="badge ${statusBadgeClass}">${i.status}</span>
+                </div>
+                <h4 class="fw-bold fs-6 text-light mb-1">${i.title}</h4>
+                <div class="text-muted small mb-2"><i class="fas fa-folder me-1"></i> ${projName}</div>
+                <p class="text-muted small mb-3 text-truncate-3">${i.description}</p>
+              </div>
+              <div class="border-top border-secondary pt-3 d-flex justify-content-between align-items-center">
+                <span class="small text-muted"><i class="far fa-user me-1"></i> ${i.assignedTo || 'Unassigned'}</span>
+                <div>
+                  <button class="btn btn-sm btn-outline-info me-1" onclick="openEditIssueModal('${i.id}')" aria-label="Edit Issue">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-danger" onclick="deleteIssue('${i.id}')" aria-label="Delete Issue">
+                    <i class="fas fa-trash-alt"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+    function openAddIssueModal() {
+      document.getElementById("issue-form").reset();
+      document.getElementById("issueId").value = "";
+      document.getElementById("issueModalLabel").innerHTML = '<i class="fas fa-bug text-primary me-2"></i> Log Defect';
+      document.getElementById("submit-issue-btn").innerText = "Log Issue";
+      document.getElementById("resolution-group").classList.add("d-none");
+      const modalEl = document.getElementById("issueModal");
+      const modal = new bootstrap.Modal(modalEl);
+      modal.show();
+    }
+    function openEditIssueModal(id) {
+      const issues = DB.get("issues");
+      const issue = issues.find(i => i.id === id);
+      if (!issue) return;
+      document.getElementById("issueId").value = issue.id;
+      document.getElementById("issueTitle").value = issue.title;
+      document.getElementById("issueProject").value = issue.projectId;
+      document.getElementById("issueDesc").value = issue.description;
+      document.getElementById("issueSeverity").value = issue.severity;
+      document.getElementById("issueAssignee").value = issue.assignedTo;
+      document.getElementById("issueStatus").value = issue.status;
+      document.getElementById("issueModalLabel").innerHTML = '<i class="fas fa-edit text-info me-2"></i> Edit Issue Details';
+      document.getElementById("submit-issue-btn").innerText = "Save Changes";
+      document.getElementById("resolution-group").classList.remove("d-none");
+      const modalEl = document.getElementById("issueModal");
+      const modal = new bootstrap.Modal(modalEl);
+      modal.show();
+    }
+    function handleIssueSubmit(event) {
+      event.preventDefault();
+      const validationAlert = document.getElementById("issue-validation-alert");
+      validationAlert.classList.add("d-none");
+      const id = document.getElementById("issueId").value;
+      const title = document.getElementById("issueTitle").value.trim();
+      const projectId = document.getElementById("issueProject").value;
+      const description = document.getElementById("issueDesc").value.trim();
+      const severity = document.getElementById("issueSeverity").value;
+      const assignedTo = document.getElementById("issueAssignee").value;
+      const status = id ? document.getElementById("issueStatus").value : "Open";
+      if (!title || !projectId || !description || !severity) {
+        validationAlert.innerText = "Please fill out all required fields.";
+        validationAlert.classList.remove("d-none");
+        return;
+      }
+      if (id) {
+        DB.updateIssue({ id, projectId, title, description, severity, assignedTo, status });
+      } else {
+        DB.addIssue({ projectId, title, description, severity, assignedTo, status });
+      }
+      const modalEl = document.getElementById("issueModal");
+      const modal = bootstrap.Modal.getInstance(modalEl);
+      modal.hide();
+      triggerSkeletonLoader(loadIssuesGrid);
+    }
+    function deleteIssue(id) {
+      if (confirm("Are you sure you want to delete this issue record?")) {
+        DB.deleteIssue(id);
+        triggerSkeletonLoader(loadIssuesGrid);
+      }
+    }
+  </script>
+</body>
+</html>

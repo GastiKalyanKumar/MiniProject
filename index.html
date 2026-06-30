@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Delivery Command Center - Entry</title>
+  <meta name="description" content="Centralized dashboard and command portal for agile project planning, task management, issue tracking, and team workload analytics.">
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/style.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    .welcome-container {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #161c2a 0%, #0b0f19 100%);
+    }
+
+    .welcome-card {
+      max-width: 600px;
+      text-align: center;
+      padding: 3rem;
+      border: 1px solid var(--glass-border);
+      border-radius: 1.5rem;
+      background-color: var(--glass-bg);
+      backdrop-filter: blur(15px);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .welcome-logo {
+      font-size: 3.5rem;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 1.5rem;
+    }
+
+    .welcome-btn {
+      padding: 0.8rem 2.5rem;
+      font-size: 1.1rem;
+      border-radius: 50px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      border: none;
+      color: white;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+    }
+
+    .welcome-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(139, 92, 246, 0.5);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="welcome-container">
+    <div class="welcome-card card-glass">
+      <i class="fas fa-cubes welcome-logo"></i>
+
+      <h1 class="fw-bold mb-3">Project Delivery Command Center</h1>
+
+      <p class="text-muted mb-4 lead">
+        An advanced management cockpit helping development squads track project schedules, tasks, open issues, and team workloads.
+      </p>
+
+      <div class="row g-3 text-start mb-4">
+        <div class="col-md-6 d-flex gap-2">
+          <i class="fas fa-check-circle text-emerald mt-1"></i>
+          <div>
+            <div class="fw-semibold">Dynamic Health Calculator</div>
+            <div class="text-muted small">Tracks overdue tasks & blockers</div>
+          </div>
+        </div>
+
+        <div class="col-md-6 d-flex gap-2">
+          <i class="fas fa-chart-pie text-blue mt-1"></i>
+          <div>
+            <div class="fw-semibold">Workload Reports</div>
+            <div class="text-muted small">Visual metrics with Chart.js</div>
+          </div>
+        </div>
+
+        <div class="col-md-6 d-flex gap-2">
+          <i class="fas fa-sync text-purple mt-1"></i>
+          <div>
+            <div class="fw-semibold">Local Storage Sync</div>
+            <div class="text-muted small">Automatic client-side saves</div>
+          </div>
+        </div>
+
+        <div class="col-md-6 d-flex gap-2">
+          <i class="fas fa-bell text-amber mt-1"></i>
+          <div>
+            <div class="fw-semibold">Activity Feeds</div>
+            <div class="text-muted small">Task assignment & overdue alerts</div>
+          </div>
+        </div>
+      </div>
+
+      <a href="dashboard.html" class="btn welcome-btn mt-2">
+        Launch Command Center <i class="fas fa-arrow-right ms-2"></i>
+      </a>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
